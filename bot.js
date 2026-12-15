@@ -1,30 +1,47 @@
 require('http').createServer((req,res)=>res.end('SHADOW BANNED is alive')).listen(process.env.PORT || 3000);
 const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion } = require('@whiskeysockets/baileys');
 const qrcode = require('qrcode-terminal');
+const fs = require('fs');
 
 const BOT_NAME = "SHADOW BANNED";
 const OWNER_NUMBER = "2349069661761@s.whatsapp.net";
+const PAIR_NUMBER = "2347043224048";
 const PREFIX = ".";
 let antilinkOn = true;
 
 async function startBot() {
+  console.log("Starting " + BOT_NAME + "...");
   const { version } = await fetchLatestBaileysVersion();
   const { state, saveCreds } = await useMultiFileAuthState('session');
-  const sock = makeWASocket({ version, auth: state });
+  const sock = makeWASocket({ version, auth: state, printQRInTerminal: false });
   sock.ev.on('creds.update', saveCreds);
 
+  // Pairing - retry every 15s until paired, and SHOW errors
   if (!sock.authState.creds.registered) {
-    setTimeout(async () => {
-      try { const code = await sock.requestPairingCode("2347043224048"); console.log("YOUR PAIRING CODE IS: " + code); } catch(e) {}
-    }, 3000);
+    const askPair = async () => {
+      if (sock.authState.creds.registered) return;
+      try {
+        const code = await sock.requestPairingCode(PAIR_NUMBER);
+        console.log("=================================");
+        console.log("YOUR PAIRING CODE IS: " + code);
+        console.log("Pair on: " + PAIR_NUMBER);
+        console.log("=================================");
+      } catch (e) {
+        console.log("Pairing retry failed, will try again: " + e.message);
+        setTimeout(askPair, 15000);
+      }
+    };
+    setTimeout(askPair, 8000);
   }
 
   sock.ev.on('connection.update', (update) => {
     const { connection, lastDisconnect, qr } = update;
+    console.log("Connection update:", connection);
     if (qr) qrcode.generate(qr, { small: true });
     if (connection === 'close') {
       const r = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
-      if (r) startBot();
+      console.log("Closed, restart?", r);
+      if (r) setTimeout(startBot, 3000);
     }
     if (connection === 'open') console.log(BOT_NAME + " is connected!");
   });
@@ -38,14 +55,13 @@ async function startBot() {
     const isGroup = from.endsWith('@g.us');
     const isOwner = sender === OWNER_NUMBER;
 
-    // Get group admins for admin commands
     let isAdmin = false, isBotAdmin = false;
     if (isGroup) {
       try {
         const meta = await sock.groupMetadata(from);
         const admins = meta.participants.filter(p => p.admin).map(p => p.id);
         isAdmin = admins.includes(sender);
-        isBotAdmin = admins.includes(sock.user.id);
+        if (sock.user?.id) isBotAdmin = admins.includes(sock.user.id);
       } catch(e) {}
     }
 
@@ -57,7 +73,6 @@ async function startBot() {
       return null;
     };
 
-    // COMMANDS
     if (text.startsWith(PREFIX)) {
       const parts = text.slice(1).trim().split(" ");
       const cmd = parts[0].toLowerCase();
@@ -65,8 +80,7 @@ async function startBot() {
 
       if (cmd === "menu" || cmd === "help") {
         const menu = `*╭─── 𖣘 SHADOW BANNED V2 𖣘 ───╮*\n*│* 👑 Owner: Dan Yel\n*│* ⚡ Prefix: ${PREFIX}\n*│* 🛡️ Anti-link: ${antilinkOn ? "ON ✅" : "OFF ❌"}\n*│*\n*│* *MAIN*\n*│* • ${PREFIX}menu\n*│* • ${PREFIX}ping\n*│* • ${PREFIX}owner\n*│* • ${PREFIX}info\n*│* • ${PREFIX}time\n*│* • ${PREFIX}calc 2+2\n*│*\n*│* *GROUP*\n*│* • ${PREFIX}antilink on/off\n*│* • ${PREFIX}tagall\n*│* • ${PREFIX}kick @user\n*│* • ${PREFIX}promote @user\n*│* • ${PREFIX}demote @user\n*│* • ${PREFIX}mute / ${PREFIX}unmute\n*│* • ${PREFIX}groupinfo\n*│*\n*│* *FUN*\n*│* • ${PREFIX}sticker (reply to photo)\n*│* • ${PREFIX}quote\n*│* • ${PREFIX}8ball question\n*│* • ${PREFIX}roast @user\n*│* • ${PREFIX}joke\n*│*\n*│* *UTILITY*\n*│* • ${PREFIX}weather Lagos\n*╰───────────────────╯*\n\n> _SHADOW BANNED - Stay Silent, Strike Hard_`;
-        const fs = require('fs');
-try { await sock.sendMessage(from, { image: fs.readFileSync('./shadow.jpg'), caption: menu }); } catch(e) { await sock.sendMessage(from, { text: menu }); };
+        try { await sock.sendMessage(from, { image: fs.readFileSync('./shadow.jpg'), caption: menu }); } catch(e) { await sock.sendMessage(from, { text: menu }); }
         return;
       }
       if (cmd === "ping") { const s = Date.now(); await sock.sendMessage(from, { text: `*Pong!* ⚡\nSpeed: ${Date.now()-s}ms\nSHADOW BANNED V2 active.` }); return; }
@@ -117,7 +131,6 @@ try { await sock.sendMessage(from, { image: fs.readFileSync('./shadow.jpg'), cap
       }
     }
 
-    // ANTI-LINK
     if (isGroup && antilinkOn) {
       const hasLink = text.includes("http://") || text.includes("https://") || text.includes("www.") || text.includes("t.me/") || text.includes("chat.whatsapp.com");
       if (hasLink && sender !== OWNER_NUMBER) {
