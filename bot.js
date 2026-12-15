@@ -78,6 +78,8 @@ if (isGroup && !isOwner && !isAdmin) {
   }
   }
 }
+// ONLY OWNER CAN USE BOT
+if (!isOwner) return;
 
     const getTarget = () => {
       const mentioned = msg.message.extendedTextMessage?.contextInfo?.mentionedJid?.[0];
