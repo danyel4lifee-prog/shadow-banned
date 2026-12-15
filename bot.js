@@ -65,6 +65,16 @@ console.log("SENDER:", sender, "FROM:", from);
         if (sock.user?.id) isBotAdmin = admins.includes(sock.user.id);
       } catch(e) {}
     }
+// ANTI TAG GROUP IN STATUS - Delete + Warn
+if (isGroup && !isOwner && !isAdmin) {
+  const textMsg = ...
+  const mentioned = ...
+  const tagsGroup = ...
+
+  if (tagsGroup) {
+    ...
+  }
+}
 
     const getTarget = () => {
       const mentioned = msg.message.extendedTextMessage?.contextInfo?.mentionedJid?.[0];
