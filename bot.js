@@ -74,7 +74,12 @@ async function startBot() {
     };
 
     if (text.startsWith(PREFIX)) {
-      const parts = text.slice(1).trim().split(" ");
+      if (text.startsWith(PREFIX)) {
+  if (!isOwner) {
+    await sock.sendMessage(from, { text: "❌ This bot is private. Only Dan Yel can use it." });
+    return;
+  }
+const parts = text.slice(1).trim().split(" ");
       const cmd = parts[0].toLowerCase();
       const args = parts.slice(1).join(" ");
 
