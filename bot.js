@@ -74,7 +74,6 @@ async function startBot() {
     };
 
     if (text.startsWith(PREFIX)) {
-      if (text.startsWith(PREFIX)) {
   if (!isOwner) {
     await sock.sendMessage(from, { text: "❌ This bot is private. Only Dan Yel can use it." });
     return;
