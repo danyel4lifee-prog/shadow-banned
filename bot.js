@@ -54,6 +54,7 @@ async function startBot() {
     const text = msg.message.conversation || msg.message.extendedTextMessage?.text || msg.message.imageMessage?.caption || "";
     const isGroup = from.endsWith('@g.us');
     const isOwner = sender === OWNER_NUMBER;
+console.log("SENDER:", sender, "FROM:", from);
 
     let isAdmin = false, isBotAdmin = false;
     if (isGroup) {
