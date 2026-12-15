@@ -67,12 +67,15 @@ console.log("SENDER:", sender, "FROM:", from);
     }
 // ANTI TAG GROUP IN STATUS - Delete + Warn
 if (isGroup && !isOwner && !isAdmin) {
-  const textMsg = ...
-  const mentioned = ...
-  const tagsGroup = ...
+   const textMsg = msg.message?.conversation || msg.message?.extendedTextMessage?.text || msg.message?.imageMessage?.caption || msg.message?.videoMessage?.caption || "";
+  const mentioned = msg.message?.extendedTextMessage?.contextInfo?.mentionedJid || msg.message?.imageMessage?.contextInfo?.mentionedJid || msg.message?.videoMessage?.contextInfo?.mentionedJid || [];
+  const tagsGroup = mentioned.includes(from) || textMsg.includes("@everyone") || textMsg.toLowerCase().includes("@group") || textMsg.toLowerCase().includes("tag group");
 
   if (tagsGroup) {
-    ...
+    try { await sock.sendMessage(from, { delete: msg.key }); } catch {}
+    await sock.sendMessage(from, { text: `@${sender.split("@")[0]} ❌ No tagging of group in Status!\nYour message was deleted.`, mentions: [sender] });
+    return;
+  }
   }
 }
 
