@@ -1,3 +1,4 @@
+require('http').createServer((req,res)=>res.end('SHADOW BANNED is alive')).listen(process.env.PORT || 3000);
 const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion } = require('@whiskeysockets/baileys');
 const qrcode = require('qrcode-terminal');
 
