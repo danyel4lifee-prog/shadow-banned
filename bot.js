@@ -77,7 +77,7 @@ if (isGroup && !isOwner && !isAdmin) {
     return;
   }
   }
-}
+
 // ONLY OWNER CAN USE BOT
 if (!isOwner) return;
 
